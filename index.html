@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>QuickFix Ahmedabad — Home Repairs in 2-Hour Slots</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body class="bg-slate-50 text-slate-900 min-h-screen">
+
+  <!-- Navbar -->
+  <header class="sticky top-0 z-10 bg-white border-b border-slate-200 px-4 py-3">
+    <div class="max-w-3xl mx-auto flex items-center justify-between">
+      <div class="font-bold text-lg text-emerald-700 flex items-center gap-2">
+        <span>🔧 QuickFix Ahmedabad</span>
+      </div>
+      <div class="flex bg-slate-100 p-1 rounded-lg text-xs font-semibold">
+        <button id="tab-customer" onclick="switchTab('customer')" class="px-3 py-1.5 rounded-md bg-white shadow text-emerald-700">Customer App</button>
+        <button id="tab-ops" onclick="switchTab('ops')" class="px-3 py-1.5 rounded-md text-slate-600">Concierge Ops (<span id="booking-count">0</span>)</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-3xl mx-auto p-4 pb-16">
+    <!-- CUSTOMER VIEW -->
+    <section id="view-customer" class="space-y-5">
+      <div class="bg-emerald-700 text-white rounded-2xl p-5 shadow-sm">
+        <h1 class="text-xl font-bold">Small Home Repairs in 2-Hour Slots</h1>
+        <p class="text-emerald-100 text-sm mt-1">Transparent base visit + 30-min labor starting at ₹199 across Bopal, South Bopal, Shela & Gota.</p>
+      </div>
+
+      <!-- Rate Card -->
+      <div>
+        <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">1. Select Service Rate Card</h2>
+        <div id="rate-cards" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5"></div>
+      </div>
+
+      <!-- Success Box -->
+      <div id="success-box" class="hidden bg-white border border-emerald-200 rounded-2xl p-6 text-center space-y-3">
+        <div class="text-4xl">✅</div>
+        <h3 class="text-lg font-bold">Booking Confirmed in Live Queue!</h3>
+        <p class="text-sm text-slate-600">Our dispatch team has received your request and will message you on WhatsApp shortly.</p>
+        <div class="flex justify-center gap-3 pt-2">
+          <button onclick="switchTab('ops')" class="bg-emerald-700 text-white px-4 py-2 rounded-lg text-sm font-medium">View in Concierge Ops →</button>
+          <button onclick="resetForm()" class="border border-slate-300 px-4 py-2 rounded-lg text-sm font-medium">Book Another</button>
+        </div>
+      </div>
+
+      <!-- Booking Form -->
+      <form id="booking-form" onsubmit="submitBooking(event)" class="bg-white border border-slate-200 rounded-2xl p-5 space-y-4 shadow-sm">
+        <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500">2. Enter Details & 2-Hour Slot</h2>
+
+        <div class="grid sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-medium text-slate-700 mb-1">Your Name</label>
+            <input required id="customer_name" placeholder="e.g., Rohan Shah" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-700 mb-1">WhatsApp Number</label>
+            <input required id="whatsapp_phone" type="tel" placeholder="e.g., 9825012345" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+          </div>
+        </div>
+
+        <div class="grid sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-medium text-slate-700 mb-1">Locality</label>
+            <select id="locality" onchange="checkBatchDiscount()" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white">
+              <option>South Bopal</option>
+              <option>Bopal</option>
+              <option>Shela</option>
+              <option>Ghuma</option>
+              <option>Gota</option>
+              <option>Shilaj</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-700 mb-1">Society & Flat / Office No.</label>
+            <input required id="society_flat" placeholder="e.g., Sun South Winds, B-402" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-medium text-slate-700 mb-1">What needs fixing?</label>
+          <input required id="issue_description" placeholder="e.g., Kitchen tap leaking continuously" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-medium text-slate-700 mb-1">Preferred 2-Hour Slot</label>
+          <select id="time_slot" onchange="checkBatchDiscount()" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white">
+            <option>Today: 10:00 AM – 12:00 PM</option>
+            <option>Today: 2:00 PM – 4:00 PM</option>
+            <option selected>Today: 4:00 PM – 6:00 PM</option>
+            <option>Tomorrow: 10:00 AM – 12:00 PM</option>
+          </select>
+        </div>
+
+        <div id="batch-banner" class="hidden bg-amber-50 border border-amber-200 text-amber-900 rounded-lg p-3 text-xs">
+          ✨ <strong>Nearby Batch Discount (-₹30):</strong> A technician is already scheduled in your locality during this slot!
+        </div>
+
+        <button id="submit-btn" type="submit" class="w-full bg-emerald-700 hover:bg-emerald-800 text-white font-semibold py-3 rounded-xl text-sm transition">
+          Confirm Booking • ₹199 (Pay After Fix)
+        </button>
+      </form>
+    </section>
+
+    <!-- CONCIERGE OPS VIEW -->
+    <section id="view-ops" class="hidden space-y-4">
+      <div class="flex items-center justify-between">
+        <h2 class="font-bold text-lg">📋 Live Concierge Dispatch Queue</h2>
+        <button onclick="loadData()" class="text-xs bg-white border border-slate-300 px-3 py-1.5 rounded-lg">↻ Refresh</button>
+      </div>
+      <div id="ops-list" class="space-y-3"></div>
+    </section>
+  </main>
+
+  <script>
+    // =========================================================
+    // PASTE YOUR TWO SUPABASE KEYS BELOW BEFORE SAVING IN GITHUB
+    // =========================================================
+    const SUPABASE_URL = 'PASTE_YOUR_SUPABASE_PROJECT_URL_HERE';
+    const SUPABASE_ANON_KEY = 'PASTE_YOUR_SUPABASE_ANON_KEY_HERE';
+
+    const db = window.supabase.createClient(https://jtmxqytovfeqqvjecpci.supabase.co/rest/v1/, eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imp0bXhxeXRvdmZlcXF2amVjcGNpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTcxNTM3OTMsImV4cCI6MjExMjcyOTc5M30.T2-CQln38U-GuXkvATPZJPbfs-hQ6LEibcX3ixeYWUo);
+
+    const SERVICES = [
+      { category: 'Plumbing', label: 'Tap / Mixer / Flush', price: 199 },
+      { category: 'Carpentry', label: 'Door Hinge / Lock', price: 249 },
+      { category: 'Appliance', label: 'Washer / Fridge Check', price: 299 },
+      { category: 'Electrical', label: 'Switch / Fan / MCB', price: 199 },
+    ];
+
+    let selectedService = SERVICES[0];
+    let allBookings = [];
+    let allTechs = [];
+    let currentDiscount = 0;
+
+    function renderRateCards() {
+      const container = document.getElementById('rate-cards');
+      container.innerHTML = SERVICES.map((s) => `
+        <button type="button" onclick="selectCategory('${s.category}')"
+          class="p-3 rounded-xl border text-left transition ${selectedService.category === s.category ? 'border-emerald-600 bg-emerald-50 ring-1 ring-emerald-600' : 'border-slate-200 bg-white'}">
+          <div class="font-bold text-sm">${s.category}</div>
+          <div class="text-xs text-slate-500 mt-0.5">${s.label}</div>
+          <div class="text-emerald-700 font-bold mt-2">₹${s.price}</div>
+        </button>
+      `).join('');
+      checkBatchDiscount();
+    }
+
+    function selectCategory(cat) {
+      selectedService = SERVICES.find((s) => s.category === cat) || SERVICES[0];
+      renderRateCards();
+    }
+
+    function checkBatchDiscount() {
+      const loc = document.getElementById('locality').value;
+      const slot = document.getElementById('time_slot').value;
+      const match = allBookings.some((b) => b.locality === loc && b.time_slot === slot && b.status !== 'Completed');
+      currentDiscount = match ? 30 : 0;
+      document.getElementById('batch-banner').classList.toggle('hidden', !match);
+      document.getElementById('submit-btn').textContent = `Confirm Booking • ₹${selectedService.price - currentDiscount} (Pay After Fix)`;
+    }
+
+    async function loadData() {
+      const [bRes, tRes] = await Promise.all([
+        db.from('bookings').select('*').order('created_at', { ascending: false }),
+        db.from('technicians').select('*').eq('is_active', true),
+      ]);
+      if (bRes.data) allBookings = bRes.data;
+      if (tRes.data) allTechs = tRes.data;
+      document.getElementById('booking-count').textContent = allBookings.length;
+      checkBatchDiscount();
+      renderOps();
+    }
+
+    async function submitBooking(e) {
+      e.preventDefault();
+      const btn = document.getElementById('submit-btn');
+      btn.disabled = true;
+      btn.textContent = 'Saving...';
+
+      const payload = {
+        customer_name: document.getElementById('customer_name').value,
+        whatsapp_phone: document.getElementById('whatsapp_phone').value,
+        locality: document.getElementById('locality').value,
+        society_flat: document.getElementById('society_flat').value,
+        category: selectedService.category,
+        issue_description: document.getElementById('issue_description').value,
+        time_slot: document.getElementById('time_slot').value,
+        base_price: selectedService.price,
+        batch_discount: currentDiscount,
+        batched: currentDiscount > 0,
+      };
+
+      const { error } = await db.from('bookings').insert([payload]);
+      btn.disabled = false;
+      if (error) {
+        alert('Error: ' + error.message);
+        checkBatchDiscount();
+      } else {
+        document.getElementById('booking-form').classList.add('hidden');
+        document.getElementById('success-box').classList.remove('hidden');
+        loadData();
+      }
+    }
+
+    function resetForm() {
+      document.getElementById('booking-form').reset();
+      document.getElementById('booking-form').classList.remove('hidden');
+      document.getElementById('success-box').classList.add('hidden');
+      checkBatchDiscount();
+    }
+
+    async function updateBooking(id, field, value) {
+      const updates = { [field]: value || null };
+      if (field === 'assigned_tech_id' && value) updates.status = 'Confirmed';
+      await db.from('bookings').update(updates).eq('id', id);
+      loadData();
+    }
+
+    function openWhatsApp(id, type) {
+      const b = allBookings.find((item) => item.id === id);
+      if (!b) return;
+      const tech = allTechs.find((t) => t.id === b.assigned_tech_id);
+      const net = b.base_price - b.batch_discount;
+      const msg = type === 'confirm'
+        ? `✅ *Booking Confirmed!*\n• *Service:* ${b.category}\n• *Slot:* ${b.time_slot}\n• *Technician:* ${tech ? tech.name : 'Assigned Partner'}\n• *Total Fee:* ₹${net} (includes first 30 mins labor).`
+        : `🙏 Thank you for choosing QuickFix!\nYour bill is *₹${net}*.\nPay via UPI or cash to technician. Reply 1-5 to rate your fix!`;
+      const digits = b.whatsapp_phone.replace(/\D/g, '');
+      const phone = digits.startsWith('91') ? digits : '91' + digits;
+      window.open(`https://wa.me/${phone}?text=${encodeURIComponent(msg)}`, '_blank');
+    }
+
+    function renderOps() {
+      const list = document.getElementById('ops-list');
+      if (!allBookings.length) {
+        list.innerHTML = `<div class="bg-white border border-slate-200 rounded-xl p-6 text-center text-sm text-slate-500">No bookings yet. Submit one from the Customer App tab!</div>`;
+        return;
+      }
+      list.innerHTML = allBookings.map((b) => {
+        const net = b.base_price - b.batch_discount;
+        const payout = Math.round(net * 0.8);
+        return `
+          <div class="bg-white border border-slate-200 rounded-xl p-4 space-y-3 shadow-sm">
+            <div class="flex justify-between items-start gap-2">
+              <div>
+                <div class="font-bold text-sm">${b.customer_name} <span class="text-xs bg-slate-100 px-2 py-0.5 rounded ml-1">${b.category}</span>
+                ${b.batched ? '<span class="text-xs bg-amber-100 text-amber-800 px-2 py-0.5 rounded ml-1">Batched</span>' : ''}</div>
+                <div class="text-xs text-slate-600 mt-0.5">${b.society_flat}, <strong>${b.locality}</strong> • ${b.time_slot}</div>
+                <div class="text-sm text-slate-800 mt-1">“${b.issue_description}”</div>
+              </div>
+              <div class="text-right">
+                <div class="font-bold text-emerald-700 text-sm">₹${net}</div>
+                <div class="text-[11px] text-slate-500">Tech 80%: ₹${payout}</div>
+              </div>
+            </div>
+            <div class="grid sm:grid-cols-3 gap-2 pt-2 border-t border-slate-100">
+              <select onchange="updateBooking('${b.id}', 'assigned_tech_id', this.value)" class="border border-slate-300 rounded-lg px-2 py-1.5 text-xs bg-white">
+                <option value="">Assign Technician...</option>
+                ${allTechs.map((t) => `<option value="${t.id}" ${b.assigned_tech_id === t.id ? 'selected' : ''}>${t.name} (${t.skill})</option>`).join('')}
+              </select>
+              <select onchange="updateBooking('${b.id}', 'status', this.value)" class="border border-slate-300 rounded-lg px-2 py-1.5 text-xs bg-white">
+                <option value="New Request" ${b.status === 'New Request' ? 'selected' : ''}>🟡 New Request</option>
+                <option value="Confirmed" ${b.status === 'Confirmed' ? 'selected' : ''}>🔵 Slot Confirmed</option>
+                <option value="In Progress" ${b.status === 'In Progress' ? 'selected' : ''}>🟣 Technician On Way</option>
+                <option value="Completed" ${b.status === 'Completed' ? 'selected' : ''}>🟢 Completed & Paid</option>
+              </select>
+              <div class="flex gap-1.5">
+                <button onclick="openWhatsApp('${b.id}', 'confirm')" class="flex-1 bg-emerald-50 text-emerald-800 border border-emerald-200 rounded-lg py-1.5 text-xs font-medium">WA Confirm</button>
+                <button onclick="openWhatsApp('${b.id}', 'pay')" class="flex-1 bg-slate-100 text-slate-800 rounded-lg py-1.5 text-xs font-medium">WA Bill</button>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function switchTab(tab) {
+      const isCust = tab === 'customer';
+      document.getElementById('view-customer').classList.toggle('hidden', !isCust);
+      document.getElementById('view-ops').classList.toggle('hidden', isCust);
+      document.getElementById('tab-customer').className = isCust ? 'px-3 py-1.5 rounded-md bg-white shadow text-emerald-700' : 'px-3 py-1.5 rounded-md text-slate-600';
+      document.getElementById('tab-ops').className = !isCust ? 'px-3 py-1.5 rounded-md bg-white shadow text-emerald-700' : 'px-3 py-1.5 rounded-md text-slate-600';
+      if (!isCust) loadData();
+    }
+
+    renderRateCards();
+    loadData();
+  </script>
+</body>
+</html>
